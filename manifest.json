@@ -1,0 +1,21 @@
+{
+  "name": "DoseGuard AI",
+  "short_name": "DoseGuard",
+  "description": "A simple, affordable AI mobile app that turns messy prescriptions into safe, everyday reminders for families. Presented by Team 10.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
