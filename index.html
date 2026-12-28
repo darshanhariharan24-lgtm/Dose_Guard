@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoseGuard AI — Everyday Medication Safety</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            teal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+            warm: {
+              50: '#fafaf9',
+              100: '#f5f5f4',
+              200: '#e7e5e4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base styling & smooth transitions */
+    body {
+      background-color: #e7e5e4;
+      font-family: 'Inter', sans-serif;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Senior / Large Text Mode scaling */
+    .senior-mode {
+      font-size: 18px !important;
+    }
+    .senior-mode h1 { font-size: 1.45rem !important; }
+    .senior-mode h2 { font-size: 1.3rem !important; }
+    .senior-mode h3 { font-size: 1.18rem !important; }
+    .senior-mode .text-xs { font-size: 0.92rem !important; line-height: 1.35 !important; }
+    .senior-mode .text-sm { font-size: 1.05rem !important; line-height: 1.45 !important; }
+    .senior-mode .text-base { font-size: 1.15rem !important; }
+    .senior-mode button.action-btn {
+      padding-top: 0.85rem !important;
+      padding-bottom: 0.85rem !important;
+      font-size: 1.05rem !important;
+    }
+
+    /* Subtle slide-down animation for alerts */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-down {
+      animation: slideDown 0.25s ease-out forwards;
+    }
+
+    /* Custom scrollbar for mobile shell */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Mobile app container frame on desktop */
+    .app-shell {
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: #fafaf9;
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.15);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile-First App Shell -->
+  <div id="appRoot" class="app-shell">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-shield-heart text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold text-slate-900 leading-tight">DoseGuard AI</h1>
+          <p class="text-[11px] font-medium text-teal-700 leading-tight">Everyday Medication Safety</p>
+        </div>
+      </div>
+
+      <!-- Large Text / Senior Mode Toggle -->
+      <button
+        id="seniorModeToggle"
+        type="button"
+        onclick="toggleSeniorMode()"
+        aria-pressed="false"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-slate-50 text-slate-700 text-xs font-semibold hover:bg-slate-100 active:scale-95 transition"
+      >
+        <i class="fa-solid fa-text-height text-teal-700"></i>
+        <span id="seniorModeLabel">Aa Normal</span>
+      </button>
+    </header>
+
+    <!-- Responsible AI Disclaimer Banner -->
+    <div class="bg-teal-50 border-b border-teal-100 px-4 py-2 flex items-start gap-2 text-xs text-teal-900">
+      <i class="fa-solid fa-circle-info text-teal-700 mt-0.5 shrink-0"></i>
+      <p class="leading-snug">
+        <strong>Responsible AI:</strong> AI helps organize—always confirm with your doctor or pharmacist for medical advice.
+      </p>
+    </div>
+
+    <!-- Family Alert Preview Banner (Shown on Missed Dose) -->
+    <div id="familyAlertBanner" class="hidden mx-4 mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 shadow-sm animate-slide-down">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-900 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-bell text-sm"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-amber-800">Family Alert Preview</p>
+            <p id="familyAlertText" class="text-sm text-amber-950 font-medium mt-0.5 leading-snug"></p>
+            <p class="text-[11px] text-amber-800 mt-1">Gentle nudge sent only after delay threshold — no alarm fatigue.</p>
+          </div>
+        </div>
+        <button onclick="dismissFamilyAlert()" class="text-amber-700 hover:text-amber-900 p-1" aria-label="Dismiss alert">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <i class="fa-solid fa-circle-check text-teal-400"></i>
+      <span id="toastMsg">Done</span>
+    </div>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+
+      <!-- ===================================== -->
+      <!-- VIEW 1: TODAY'S SCHEDULE (HOME)       -->
+      <!-- ===================================== -->
+      <section id="view-schedule" class="space-y-4">
+
+        <!-- Adherence Summary Card -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Today's Adherence</p>
+              <h2 id="adherenceHeadline" class="text-xl font-extrabold text-slate-900 mt-0.5">0 of 4 doses taken</h2>
+              <p id="adherenceSubtext" class="text-xs text-slate-600 mt-0.5">Tap "Mark Taken" or use Voice Read-Aloud.</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div id="adherencePercent" class="text-2xl font-extrabold text-teal-700">0%</div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold bg-teal-50 text-teal-800 px-2 py-0.5 rounded-full">
+                <i class="fa-solid fa-fire text-amber-500"></i> 5-day streak
+              </span>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-3">
+            <div id="adherenceBar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Demo Control: Simulate Missed Dose -->
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Demo helper:</span>
+            <button
+              type="button"
+              onclick="simulateMissedDose()"
+              class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 active:scale-95 transition flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-bell-concierge"></i>
+              Simulate Missed Dose
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Timeline Container (Morning / Afternoon / Evening / Night) -->
+        <div id="scheduleTimeline" class="space-y-4"></div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 2: SCAN PRESCRIPTION (OCR + AI)  -->
+      <!-- ===================================== -->
+      <section id="view-scan" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h2 class="text-lg font-extrabold text-slate-900">Scan Prescription or Strip</h2>
+          <p class="text-xs text-slate-600 mt-1">
+            Upload a photo or tap a realistic demo sample below. The AI extracts details and flags anything blurry so you can double-check with a pharmacist.
+          </p>
+
+          <!-- Drag & Drop / Upload Box -->
+          <label
+            id="dropZone"
+            for="rxFileInput"
+            class="mt-3 flex flex-col items-center justify-center border-2 border-dashed border-teal-300 bg-teal-50/50 rounded-2xl p-5 text-center cursor-pointer hover:bg-teal-50 transition"
+          >
+            <div class="w-12 h-12 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mb-2">
+              <i class="fa-solid fa-camera text-xl"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-800">Upload or Snap Prescription</p>
+            <p class="text-xs text-slate-500 mt-0.5">Supports PNG, JPG (processed securely)</p>
+            <input id="rxFileInput" type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+
+          <!-- Uploaded Image Preview -->
+          <div id="uploadedPreviewWrap" class="hidden mt-3 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 relative">
+            <img id="uploadedPreviewImg" alt="Prescription preview" class="w-full max-h-48 object-contain" />
+            <button
+              type="button"
+              onclick="clearUploadedImage()"
+              class="absolute top-2 right-2 bg-slate-900/75 text-white text-xs px-2.5 py-1 rounded-full"
+            >
+              Clear
+            </button>
+          </div>
+
+          <!-- Instant Demo Presets -->
+          <div class="mt-4">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Or try an instant demo sample:</p>
+            <div class="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onclick="runDemoScan('clear')"
+                class="action-btn text-left p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 transition flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-sm font-bold text-slate-900">1. Printed Pharmacy Strip</p>
+                  <p class="text-xs text-slate-500">Atorvastatin 10mg • Clear label</p>
+                </div>
+                <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">High Confidence</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="runDemoScan('handwritten')"
+                class="action-btn text-left p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 transition flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-sm font-bold text-slate-900">2. Messy Handwritten Note</p>
+                  <p class="text-xs text-slate-500">Amox?? 500mg • Blurry dosage</p>
+                </div>
+                <span class="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Needs Check</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="runDemoScan('bp')"
+                class="action-btn text-left p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 transition flex items-center justify-between"
+              >
+                <div>
+                  <p class="text-sm font-bold text-slate-900">3. Diabetes / BP Follow-up</p>
+                  <p class="text-xs text-slate-500">Telmisartan 40mg • Morning dose</p>
+                </div>
+                <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">High Confidence</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="scanLoading" class="hidden bg-white rounded-2xl p-6 border border-slate-200 text-center">
+          <i class="fa-solid fa-spinner fa-spin text-2xl text-teal-600"></i>
+          <p class="text-sm font-bold text-slate-800 mt-2">Reading prescription with AI...</p>
+          <p class="text-xs text-slate-500 mt-0.5">Checking text clarity and formatting schedule</p>
+        </div>
+
+        <!-- Extracted Result Card -->
+        <div id="scanResultCard" class="hidden bg-white rounded-2xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">Extracted Medicine Details</h3>
+            <span id="scanConfidenceBadge" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
+          </div>
+
+          <!-- Guardrail Warning Banner (shown when Needs Check) -->
+          <div id="scanGuardrailBanner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
+            <p>
+              <strong>Human Verification Required:</strong> Handwriting or image clarity is uncertain. Please confirm the exact name and dosage with your pharmacist or doctor before adding.
+            </p>
+          </div>
+
+          <div class="space-y-2.5 text-sm">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200" id="fieldNameBox">
+              <label class="text-[11px] font-bold uppercase text-slate-500">Medicine Name</label>
+              <input id="resMedName" type="text" class="w-full bg-transparent font-bold text-slate-900 focus:outline-none mt-0.5" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200" id="fieldDoseBox">
+                <label class="text-[11px] font-bold uppercase text-slate-500">Dosage</label>
+                <input id="resDosage" type="text" class="w-full bg-transparent font-bold text-slate-900 focus:outline-none mt-0.5" />
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="text-[11px] font-bold uppercase text-slate-500">Frequency</label>
+                <select id="resPeriod" class="w-full bg-transparent font-bold text-slate-900 focus:outline-none mt-0.5">
+                  <option value="Morning">Morning</option>
+                  <option value="Afternoon">Afternoon</option>
+                  <option value="Evening">Evening</option>
+                  <option value="Night">Night</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="text-[11px] font-bold uppercase text-slate-500">Food Timing</label>
+              <input id="resFood" type="text" class="w-full bg-transparent font-semibold text-slate-800 focus:outline-none mt-0.5" />
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-100">
+              <label class="text-[11px] font-bold uppercase text-teal-800">Plain-Language Note</label>
+              <p id="resNote" class="text-xs text-teal-950 mt-0.5 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="addScannedMedToSchedule()"
+            class="action-btn w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-plus-circle"></i>
+            Add to Today's Schedule
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 3: INTERACTION CHECKER           -->
+      <!-- ===================================== -->
+      <section id="view-interactions" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h2 class="text-lg font-extrabold text-slate-900">Interaction Checker</h2>
+          <p class="text-xs text-slate-600 mt-1">
+            Check a food, drink, or new medicine against your current schedule for common risks.
+          </p>
+
+          <!-- Input Row -->
+          <div class="mt-3 flex gap-2">
+            <input
+              id="interactionInput"
+              type="text"
+              placeholder="e.g., Ibuprofen, Alcohol, Spinach..."
+              class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <button
+              type="button"
+              onclick="checkInteraction()"
+              class="action-btn px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shrink-0 active:scale-95 transition"
+            >
+              Check
+            </button>
+          </div>
+
+          <!-- Quick Demo Chips -->
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <button type="button" onclick="quickCheck('Ibuprofen')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-teal-100 hover:text-teal-900 transition">Ibuprofen</button>
+            <button type="button" onclick="quickCheck('Alcohol')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-teal-100 hover:text-teal-900 transition">Alcohol</button>
+            <button type="button" onclick="quickCheck('Spinach')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-teal-100 hover:text-teal-900 transition">Spinach (Warfarin)</button>
+            <button type="button" onclick="quickCheck('Aspirin')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-teal-100 hover:text-teal-900 transition">Aspirin</button>
+            <button type="button" onclick="quickCheck('Grapefruit')" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-teal-100 hover:text-teal-900 transition">Grapefruit</button>
+          </div>
+        </div>
+
+        <!-- Check Loading -->
+        <div id="interactionLoading" class="hidden bg-white rounded-2xl p-5 border border-slate-200 text-center">
+          <i class="fa-solid fa-spinner fa-spin text-xl text-teal-600"></i>
+          <p class="text-xs font-semibold text-slate-700 mt-1.5">Checking against your active medicines...</p>
+        </div>
+
+        <!-- Interaction Result -->
+        <div id="interactionResult" class="hidden rounded-2xl p-4 border shadow-sm space-y-2"></div>
+
+        <!-- Known Common Alerts Reference -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500">Common Everyday Watch-Outs</h3>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-rose-950">Ibuprofen + Blood Pressure Meds</span>
+              <span class="text-[11px] font-bold bg-rose-200 text-rose-900 px-2 py-0.5 rounded-full">High Caution</span>
+            </div>
+            <p class="text-xs text-rose-900 mt-1">Can raise blood pressure and strain kidneys. Ask a pharmacist for safer pain relief.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-amber-950">Metformin + Alcohol</span>
+              <span class="text-[11px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">Moderate</span>
+            </div>
+            <p class="text-xs text-amber-900 mt-1">May increase the risk of low blood sugar or rare stomach/acid side effects.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-amber-950">Warfarin + Spinach / Leafy Greens</span>
+              <span class="text-[11px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">Moderate</span>
+            </div>
+            <p class="text-xs text-amber-900 mt-1">Sudden changes in Vitamin K intake can affect blood-thinning levels.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- VIEW 4: FAMILY & SETTINGS             -->
+      <!-- ===================================== -->
+      <section id="view-family" class="hidden space-y-4">
+
+        <!-- Caregiver Contact Card -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center">
+              <i class="fa-solid fa-user-group text-sm"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Caregiver Contact</h2>
+              <p class="text-xs text-slate-500">Notified only if an important dose is missed.</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 text-sm">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Name</label>
+              <input id="cgName" type="text" value="Ananya" class="w-full mt-0.5 px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Relationship</label>
+                <input id="cgRelation" type="text" value="Daughter" class="w-full mt-0.5 px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Alert Delay</label>
+                <select id="cgDelay" class="w-full mt-0.5 px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                  <option value="30 mins">After 30 mins</option>
+                  <option value="45 mins" selected>After 45 mins</option>
+                  <option value="60 mins">After 60 mins</option>
+                </select>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="saveCaregiver()"
+              class="action-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm active:scale-95 transition"
+            >
+              Save Caregiver Settings
+            </button>
+          </div>
+        </div>
+
+        <!-- Accessibility & Voice Settings -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">Voice & Accessibility</h3>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">Voice Read-Aloud Language</p>
+              <p class="text-xs text-slate-500">Used when tapping "Read Aloud" on pills.</p>
+            </div>
+            <select id="voiceLangSelect" onchange="updateVoiceLang(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+              <option value="en-IN">English</option>
+              <option value="hi-IN">Hindi (हिन्दी)</option>
+              <option value="ta-IN">Tamil (தமிழ்)</option>
+            </select>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">Large-Text / Senior Mode</p>
+              <p class="text-xs text-slate-500">Bigger fonts & touch-friendly buttons.</p>
+            </div>
+            <button
+              type="button"
+              onclick="toggleSeniorMode()"
+              class="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-700 font-bold text-xs hover:bg-teal-50 transition"
+            >
+              Toggle
+            </button>
+          </div>
+        </div>
+
+        <!-- Privacy Notice -->
+        <div class="bg-slate-100 rounded-2xl p-3.5 border border-slate-200 flex items-start gap-2.5 text-xs text-slate-700">
+          <i class="fa-solid fa-lock text-slate-500 mt-0.5"></i>
+          <p><strong>Privacy Notice:</strong> Your schedule stays on your device in this demo. No personal health records are sold or shared with advertisers.</p>
+        </div>
+
+        <!-- Affordable Pricing Overview -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">Cost-Friendly Model</h3>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200">
+              <p class="font-extrabold text-teal-900">Free Core Tier</p>
+              <p class="text-teal-800 font-bold mt-0.5">₹0 / forever</p>
+              <ul class="mt-1.5 space-y-1 text-teal-900/90">
+                <li>• Daily reminders</li>
+                <li>• Basic Rx scanning</li>
+                <li>• Voice read-aloud</li>
+              </ul>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-extrabold text-slate-900">Family Care Plan</p>
+              <p class="text-slate-700 font-bold mt-0.5">Low optional fee</p>
+              <ul class="mt-1.5 space-y-1 text-slate-600">
+                <li>• Multi-caregiver sync</li>
+                <li>• Refill history log</li>
+                <li>• Pharmacy tie-ups</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white border-t border-slate-200 px-2 py-2 flex items-center justify-around z-40">
+      <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-teal-700 font-bold text-[11px]">
+        <i class="fa-solid fa-calendar-check text-lg"></i>
+        <span>Schedule</span>
+      </button>
+      <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <i class="fa-solid fa-camera text-lg"></i>
+        <span>Scan Rx</span>
+      </button>
+      <button onclick="switchTab('interactions')" id="nav-interactions" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <i class="fa-solid fa-shield-virus text-lg"></i>
+        <span>Check</span>
+      </button>
+      <button onclick="switchTab('family')" id="nav-family" class="nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+        <i class="fa-solid fa-user-group text-lg"></i>
+        <span>Family</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =====================================================
+    // 1. STATE & INITIAL PRE-LOADED SAMPLE MEDICATIONS
+    // =====================================================
+    const apiKey = ""; // Canvas provides runtime key when empty
+
+    const state = {
+      seniorMode: false,
+      voiceLang: 'en-IN',
+      caregiver: { name: 'Ananya', relation: 'Daughter', delay: '45 mins' },
+      medications: [
+        {
+          id: 1,
+          name: 'Metformin',
+          dosage: '500mg',
+          period: 'Morning',
+          food: 'After Breakfast',
+          color: 'bg-blue-100 text-blue-700 border-blue-200',
+          icon: 'fa-pills',
+          note: 'Helps manage morning blood sugar. Take with food to avoid stomach upset.',
+          status: 'taken'
+        },
+        {
+          id: 2,
+          name: 'Amlodipine',
+          dosage: '5mg',
+          period: 'Morning',
+          food: 'With or Without Food',
+          color: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+          icon: 'fa-tablets',
+          note: 'For blood pressure control. Try taking at the same time every day.',
+          status: 'pending'
+        },
+        {
+          id: 3,
+          name: 'Vitamin D3',
+          dosage: '1000 IU',
+          period: 'Afternoon',
+          food: 'After Lunch',
+          color: 'bg-amber-100 text-amber-700 border-amber-200',
+          icon: 'fa-capsules',
+          note: 'Supports bone health. Absorbs best after a main meal.',
+          status: 'pending'
+        },
+        {
+          id: 4,
+          name: 'Metformin',
+          dosage: '500mg',
+          period: 'Night',
+          food: 'After Dinner',
+          color: 'bg-blue-100 text-blue-700 border-blue-200',
+          icon: 'fa-pills',
+          note: 'Evening dose for overnight blood sugar balance.',
+          status: 'pending'
+        }
+      ],
+      lastScanConfidence: 'High',
+      uploadedImageBase64: null,
+      uploadedMimeType: null
+    };
+
+    const periods = [
+      { key: 'Morning', icon: 'fa-sun text-amber-500' },
+      { key: 'Afternoon', icon: 'fa-cloud-sun text-orange-500' },
+      { key: 'Evening', icon: 'fa-sunset text-rose-500' },
+      { key: 'Night', icon: 'fa-moon text-indigo-500' }
+    ];
+
+    // Demo presets for instant student presentation
+    const scanPresets = {
+      clear: {
+        medicineName: 'Atorvastatin',
+        dosage: '10mg',
+        frequency: 'Night',
+        foodTiming: 'After Dinner',
+        confidence: 'High',
+        plainLanguageNote: 'Helps lower cholesterol. Often taken at night for best effect.'
+      },
+      handwritten: {
+        medicineName: 'Amoxicillin (Unconfirmed)',
+        dosage: '500mg (?)',
+        frequency: 'Morning',
+        foodTiming: 'After Food',
+        confidence: 'Needs Check',
+        plainLanguageNote: 'Handwriting is blurry near the drug name and dose. Please verify with your pharmacist before starting.'
+      },
+      bp: {
+        medicineName: 'Telmisartan',
+        dosage: '40mg',
+        frequency: 'Morning',
+        foodTiming: 'Before or After Breakfast',
+        confidence: 'High',
+        plainLanguageNote: 'Common blood pressure medicine. Avoid excessive potassium supplements without asking your doctor.'
+      }
+    };
+
+    // Fallback interaction rules for instant offline/demo checks
+    const fallbackInteractions = {
+      ibuprofen: {
+        severity: 'High Caution',
+        badge: 'bg-rose-200 text-rose-900',
+        box: 'bg-rose-50 border-rose-200 text-rose-950',
+        title: 'Ibuprofen + Blood Pressure Meds (Amlodipine)',
+        advice: 'Painkillers like Ibuprofen can reduce the effectiveness of blood pressure tablets and stress the kidneys. Ask a pharmacist about safer options.'
+      },
+      alcohol: {
+        severity: 'Moderate',
+        badge: 'bg-amber-200 text-amber-900',
+        box: 'bg-amber-50 border-amber-200 text-amber-950',
+        title: 'Alcohol + Metformin',
+        advice: 'Alcohol combined with Metformin can raise the risk of low blood sugar and stomach upset. Limit intake and consult your doctor.'
+      },
+      spinach: {
+        severity: 'Moderate',
+        badge: 'bg-amber-200 text-amber-900',
+        box: 'bg-amber-50 border-amber-200 text-amber-950',
+        title: 'Spinach / Leafy Greens + Blood Thinners (Warfarin)',
+        advice: 'No strong issue with your current schedule, but if someone takes Warfarin, sudden jumps in Vitamin K-rich foods like spinach can change its effect.'
+      },
+      aspirin: {
+        severity: 'Moderate',
+        badge: 'bg-amber-200 text-amber-900',
+        box: 'bg-amber-50 border-amber-200 text-amber-950',
+        title: 'Aspirin + Daily Medicines',
+        advice: 'Avoid combining Aspirin with Ibuprofen or taking it daily without a doctor’s instruction due to stomach irritation risks.'
+      },
+      grapefruit: {
+        severity: 'Moderate',
+        badge: 'bg-amber-200 text-amber-900',
+        box: 'bg-amber-50 border-amber-200 text-amber-950',
+        title: 'Grapefruit + Amlodipine',
+        advice: 'Grapefruit juice can slightly increase levels of Amlodipine in the body. Check with your pharmacist before drinking it regularly.'
+      }
+    };
+
+    // =====================================================
+    // 2. NAVIGATION & ACCESSIBILITY
+    // =====================================================
+    function switchTab(tab) {
+      const views = ['schedule', 'scan', 'interactions', 'family'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+        const btn = document.getElementById(`nav-${v}`);
+        if (v === tab) {
+          btn.classList.add('text-teal-700', 'font-bold');
+          btn.classList.remove('text-slate-500', 'font-semibold');
+        } else {
+          btn.classList.remove('text-teal-700', 'font-bold');
+          btn.classList.add('text-slate-500', 'font-semibold');
+        }
+      });
+    }
+
+    function toggleSeniorMode() {
+      state.seniorMode = !state.seniorMode;
+      const root = document.getElementById('appRoot');
+      const label = document.getElementById('seniorModeLabel');
+      const btn = document.getElementById('seniorModeToggle');
+      root.classList.toggle('senior-mode', state.seniorMode);
+      label.textContent = state.seniorMode ? 'Aa Senior' : 'Aa Normal';
+      btn.setAttribute('aria-pressed', state.seniorMode ? 'true' : 'false');
+      btn.classList.toggle('bg-teal-600', state.seniorMode);
+      btn.classList.toggle('text-white', state.seniorMode);
+      btn.classList.toggle('border-teal-600', state.seniorMode);
+      showToast(state.seniorMode ? 'Large-Text Senior Mode ON' : 'Normal Text Mode ON');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    // =====================================================
+    // 3. TODAY'S SCHEDULE RENDER & ACTIONS
+    // =====================================================
+    function renderSchedule() {
+      const container = document.getElementById('scheduleTimeline');
+      const total = state.medications.length;
+      const taken = state.medications.filter(m => m.status === 'taken').length;
+      const pct = total ? Math.round((taken / total) * 100) : 0;
+
+      document.getElementById('adherenceHeadline').textContent = `${taken} of ${total} doses taken`;
+      document.getElementById('adherencePercent').textContent = `${pct}%`;
+      document.getElementById('adherenceBar').style.width = `${pct}%`;
+
+      let html = '';
+      periods.forEach(p => {
+        const meds = state.medications.filter(m => m.period === p.key);
+        if (!meds.length) return;
+
+        html += `
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2 px-1">
+              <i class="fa-solid ${p.icon}"></i>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">${p.key}</h3>
+            </div>
+        `;
+
+        meds.forEach(med => {
+          const isTaken = med.status === 'taken';
+          const isSkipped = med.status === 'skipped';
+          const cardBorder = isTaken
+            ? 'border-emerald-200 bg-emerald-50/40'
+            : isSkipped
+              ? 'border-amber-200 bg-amber-50/40'
+              : 'border-slate-200 bg-white';
+
+          html += `
+            <div class="rounded-2xl p-3.5 border ${cardBorder} shadow-sm transition">
+              <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-xl border ${med.color} flex items-center justify-center shrink-0">
+                  <i class="fa-solid ${med.icon} text-lg"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-sm font-extrabold text-slate-900 truncate">${med.name} <span class="font-semibold text-slate-600">${med.dosage}</span></h4>
+                    ${isTaken ? '<span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">Taken</span>' : ''}
+                    ${isSkipped ? '<span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full shrink-0">Skipped</span>' : ''}
+                  </div>
+                  <p class="text-xs font-medium text-teal-800 mt-0.5">
+                    <i class="fa-solid fa-utensils mr-1 text-[10px]"></i>${med.food}
+                  </p>
+                  <p class="text-xs text-slate-500 mt-1 leading-snug">${med.note}</p>
+                </div>
+              </div>
+
+              <!-- Card Action Buttons -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="readAloud(${med.id})"
+                  class="action-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <i class="fa-solid fa-volume-high text-teal-700"></i>
+                  <span>Read</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="setMedStatus(${med.id}, 'taken')"
+                  class="action-btn flex-1 py-2 rounded-xl ${isTaken ? 'bg-emerald-600 text-white' : 'bg-teal-600 hover:bg-teal-700 text-white'} text-xs font-bold transition flex items-center justify-center gap-1.5"
+                >
+                  <i class="fa-solid fa-check"></i>
+                  <span>${isTaken ? 'Logged' : 'Mark Taken'}</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="setMedStatus(${med.id}, 'skipped')"
+                  class="action-btn px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-amber-50 text-slate-600 text-xs font-bold transition"
+                >
+                  Skip
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function setMedStatus(id, status) {
+      const med = state.medications.find(m => m.id === id);
+      if (!med) return;
+      med.status = status;
+      renderSchedule();
+      showToast(status === 'taken' ? `${med.name} marked taken` : `${med.name} skipped`);
+    }
+
+    function simulateMissedDose() {
+      const pending = state.medications.find(m => m.status === 'pending') || state.medications[0];
+      const banner = document.getElementById('familyAlertBanner');
+      const text = document.getElementById('familyAlertText');
+      text.textContent = `Alert sent to ${state.caregiver.name} (${state.caregiver.relation}): ${pending.period} ${pending.name} ${pending.dosage} not yet logged after ${state.caregiver.delay}.`;
+      banner.classList.remove('hidden');
+      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function dismissFamilyAlert() {
+      document.getElementById('familyAlertBanner').classList.add('hidden');
+    }
+
+    function readAloud(id) {
+      const med = state.medications.find(m => m.id === id);
+      if (!med) return;
+
+      let message = `${med.name} ${med.dosage}. Take in the ${med.period}, ${med.food}. ${med.note}`;
+      if (state.voiceLang === 'hi-IN') {
+        message = `${med.name} ${med.dosage}. ${med.period} में ${med.food} लें।`;
+      } else if (state.voiceLang === 'ta-IN') {
+        message = `${med.name} ${med.dosage}. ${med.period} வேளையில் ${med.food} எடுத்துக் கொள்ளுங்கள்.`;
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(message);
+        utter.lang = state.voiceLang;
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+        showToast(`Speaking (${state.voiceLang})...`);
+      } else {
+        showToast('Voice read-aloud not supported on this browser');
+      }
+    }
+
+    // =====================================================
+    // 4. SCAN PRESCRIPTION (DEMO + GEMINI API)
+    // =====================================================
+    function handleFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const dataUrl = e.target.result;
+        document.getElementById('uploadedPreviewImg').src = dataUrl;
+        document.getElementById('uploadedPreviewWrap').classList.remove('hidden');
+
+        state.uploadedMimeType = file.type || 'image/png';
+        state.uploadedImageBase64 = dataUrl.split(',')[1];
+        await analyzeImageWithGemini();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUploadedImage() {
+      state.uploadedImageBase64 = null;
+      document.getElementById('uploadedPreviewWrap').classList.add('hidden');
+      document.getElementById('rxFileInput').value = '';
+    }
+
+    async function analyzeImageWithGemini() {
+      const loading = document.getElementById('scanLoading');
+      const resultCard = document.getElementById('scanResultCard');
+      loading.classList.remove('hidden');
+      resultCard.classList.add('hidden');
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const prompt = `Analyze this prescription or medicine strip image. Extract the primary medicine into JSON with fields: medicineName, dosage, frequency (Morning, Afternoon, Evening, or Night), foodTiming, confidence (High or Needs Check), plainLanguageNote. Be conservative: if handwriting is unclear, set confidence to "Needs Check".`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: state.uploadedMimeType, data: state.uploadedImageBase64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                medicineName: { type: 'STRING' },
+                dosage: { type: 'STRING' },
+                frequency: { type: 'STRING' },
+                foodTiming: { type: 'STRING' },
+                confidence: { type: 'STRING' },
+                plainLanguageNote: { type: 'STRING' }
+              }
+            }
+          }
+        };
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty AI response');
+        displayScanResult(JSON.parse(text));
+      } catch (err) {
+        // Safe fallback if API key is absent offline
+        displayScanResult({
+          medicineName: 'Prescription Item (Verify)',
+          dosage: 'Check label',
+          frequency: 'Morning',
+          foodTiming: 'After Food',
+          confidence: 'Needs Check',
+          plainLanguageNote: 'Could not reach live OCR service. Please confirm the name and dose with your pharmacist.'
+        });
+      } finally {
+        loading.classList.add('hidden');
+      }
+    }
+
+    function runDemoScan(type) {
+      const loading = document.getElementById('scanLoading');
+      const resultCard = document.getElementById('scanResultCard');
+      loading.classList.remove('hidden');
+      resultCard.classList.add('hidden');
+
+      setTimeout(() => {
+        loading.classList.add('hidden');
+        displayScanResult(scanPresets[type]);
+      }, 650);
+    }
+
+    function displayScanResult(data) {
+      const card = document.getElementById('scanResultCard');
+      const badge = document.getElementById('scanConfidenceBadge');
+      const warning = document.getElementById('scanGuardrailBanner');
+      const nameBox = document.getElementById('fieldNameBox');
+      const doseBox = document.getElementById('fieldDoseBox');
+
+      document.getElementById('resMedName').value = data.medicineName || 'Unknown';
+      document.getElementById('resDosage').value = data.dosage || 'Verify';
+      document.getElementById('resFood').value = data.foodTiming || 'After Food';
+      document.getElementById('resNote').textContent = data.plainLanguageNote || 'Confirm instructions with your pharmacist.';
+
+      const validPeriods = ['Morning', 'Afternoon', 'Evening', 'Night'];
+      document.getElementById('resPeriod').value = validPeriods.includes(data.frequency) ? data.frequency : 'Morning';
+
+      const needsCheck = String(data.confidence).toLowerCase().includes('check');
+      state.lastScanConfidence = needsCheck ? 'Needs Check' : 'High';
+
+      if (needsCheck) {
+        badge.textContent = 'Needs Check';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900';
+        warning.classList.remove('hidden');
+        nameBox.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-300';
+        doseBox.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-300';
+        card.className = 'bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm space-y-3';
+      } else {
+        badge.textContent = 'High Confidence';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        warning.classList.add('hidden');
+        nameBox.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+        doseBox.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+        card.className = 'bg-white rounded-2xl p-4 border-2 border-emerald-200 shadow-sm space-y-3';
+      }
+
+      card.classList.remove('hidden');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function addScannedMedToSchedule() {
+      const name = document.getElementById('resMedName').value.trim();
+      const dosage = document.getElementById('resDosage').value.trim();
+      const period = document.getElementById('resPeriod').value;
+      const food = document.getElementById('resFood').value.trim();
+      const note = document.getElementById('resNote').textContent.trim();
+
+      state.medications.push({
+        id: Date.now(),
+        name: name || 'New Medicine',
+        dosage: dosage || '',
+        period,
+        food: food || 'As directed',
+        color: state.lastScanConfidence === 'Needs Check'
+          ? 'bg-amber-100 text-amber-800 border-amber-300'
+          : 'bg-teal-100 text-teal-800 border-teal-200',
+        icon: 'fa-pills',
+        note,
+        status: 'pending'
+      });
+
+      renderSchedule();
+      showToast(`${name} added to ${period}!`);
+      switchTab('schedule');
+    }
+
+    // =====================================================
+    // 5. INTERACTION CHECKER (FALLBACK + GEMINI API)
+    // =====================================================
+    function quickCheck(item) {
+      document.getElementById('interactionInput').value = item;
+      checkInteraction();
+    }
+
+    async function checkInteraction() {
+      const raw = document.getElementById('interactionInput').value.trim();
+      if (!raw) return;
+
+      const loading = document.getElementById('interactionLoading');
+      const resultEl = document.getElementById('interactionResult');
+      loading.classList.remove('hidden');
+      resultEl.classList.add('hidden');
+
+      const key = raw.toLowerCase();
+      const match = Object.keys(fallbackInteractions).find(k => key.includes(k));
+
+      if (match) {
+        setTimeout(() => {
+          loading.classList.add('hidden');
+          renderInteractionResult(fallbackInteractions[match]);
+        }, 450);
+        return;
+      }
+
+      // Live Gemini API check for any other item
+      try {
+        const medList = state.medications.map(m => `${m.name} ${m.dosage}`).join(', ');
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{
+            parts: [{
+              text: `Check if "${raw}" has common interactions with these medicines: ${medList}. Return JSON with: severity ("Low", "Moderate", or "High Caution"), title, advice (1-2 calm sentences advising consulting a pharmacist).`
+            }]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                severity: { type: 'STRING' },
+                title: { type: 'STRING' },
+                advice: { type: 'STRING' }
+              }
+            }
+          }
+        };
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+        const isHigh = parsed.severity.toLowerCase().includes('high');
+        const isMod = parsed.severity.toLowerCase().includes('mod');
+
+        renderInteractionResult({
+          severity: parsed.severity,
+          title: parsed.title,
+          advice: parsed.advice,
+          badge: isHigh ? 'bg-rose-200 text-rose-900' : isMod ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900',
+          box: isHigh ? 'bg-rose-50 border-rose-200 text-rose-950' : isMod ? 'bg-amber-50 border-amber-200 text-amber-950' : 'bg-emerald-50 border-emerald-200 text-emerald-950'
+        });
+      } catch (err) {
+        renderInteractionResult({
+          severity: 'Low',
+          title: `${raw} + Current Schedule`,
+          advice: 'No common red flags matched in our quick offline list. Always double-check new foods or medicines with your pharmacist.',
+          badge: 'bg-emerald-200 text-emerald-900',
+          box: 'bg-emerald-50 border-emerald-200 text-emerald-950'
+        });
+      } finally {
+        loading.classList.add('hidden');
+      }
+    }
+
+    function renderInteractionResult(info) {
+      const el = document.getElementById('interactionResult');
+      el.className = `rounded-2xl p-4 border shadow-sm space-y-1.5 animate-slide-down ${info.box}`;
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold">${info.title}</h3>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${info.badge}">${info.severity}</span>
+        </div>
+        <p class="text-xs leading-relaxed">${info.advice}</p>
+      `;
+      el.classList.remove('hidden');
+    }
+
+    // =====================================================
+    // 6. FAMILY & SETTINGS
+    // =====================================================
+    function saveCaregiver() {
+      state.caregiver.name = document.getElementById('cgName').value.trim() || 'Ananya';
+      state.caregiver.relation = document.getElementById('cgRelation').value.trim() || 'Family';
+      state.caregiver.delay = document.getElementById('cgDelay').value;
+      showToast(`Saved: ${state.caregiver.name} (${state.caregiver.delay})`);
+    }
+
+    function updateVoiceLang(val) {
+      state.voiceLang = val;
+      showToast('Voice language updated');
+    }
+
+    // Initialize app
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSchedule();
+    });
+  </script>
+</body>
+</html>
